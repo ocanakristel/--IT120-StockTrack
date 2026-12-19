@@ -1,21 +1,60 @@
-# StockTrack — Inventory Management System
 
-IT 120 – Integrative Programming and Technologies 2 | Final Project
+# StockTrack – Inventory Management System
 
-StockTrack is a web-based inventory system for maintaining product records, monitoring stock levels, searching products, and identifying low-stock items. It uses the **Repository Pattern** to separate data access from API controllers. The Docker deployment runs FastAPI and PostgreSQL as separate services.
+**Name:** Ocana, Kristel Mae M.  
+**Subject:** IT 120 – Integrative Programming and Technologies 2  
+**Final Project**
 
-## Features
-- Create, view, update, delete and search product records.
-- Track quantities, reorder levels, unit prices in Philippine pesos and stock status.
-- Calculate total products, units, low-stock items and inventory value.
-- Validate required names and categories, non-negative quantities and prices.
+## Project Overview
+
+StockTrack is a simple web-based inventory management system that helps users manage products, monitor stock quantities, and identify items that need restocking. The system can be used to manage everyday products commonly found in small grocery stores or households.
+
+For this project, I used Docker to run the web application and its database in separate containers. I also implemented the Repository Pattern to organize the source code and separate database operations from application logic.
+
+## System Features
+
+- Add new products.
+- View and search product records.
+- Update product information and stock quantities.
+- Delete existing products.
+- Identify low-stock items.
+- Display the total number of products, units in stock, and inventory value.
+- Store product records in a PostgreSQL database.
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming language |
+| FastAPI | Web application framework |
+| HTML, CSS, JavaScript | User interface |
+| PostgreSQL | Database management |
+| Docker | Application containerization |
+| Docker Compose | Management of multiple containers |
+| Git and GitHub | Source code management |
 
 ## Prerequisites
-- Windows 10/11 with Docker Desktop using Linux containers (WSL 2 backend recommended), or Linux/macOS with Docker Engine and Compose v2.
-- Git and a GitHub account; browser; internet to download images and dependencies.
-- Python 3.12 only if doing optional non-Docker tests.
 
-Open Command Prompt (CMD) in the extracted `StockTrack` folder. Start Docker Desktop and wait for the engine to be running. Verify:
+Before running the application, make sure the following are available:
+
+- Docker Desktop or Docker Engine
+- Docker Compose
+- Git
+- Web browser
+- Internet connection for downloading Docker images and dependencies
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```cmd
+git clone https://github.com/ocanakristel/--IT120-StockTrack.git
+cd --IT120-StockTrack
+```
+
+### 2. Verify Docker installation
+
+Make sure Docker Desktop is running before executing these commands.
 
 ```cmd
 docker --version
@@ -23,87 +62,193 @@ docker compose version
 docker info
 ```
 
-## Set up and deploy
+### 3. Configure environment variables
+
+Create a copy of the provided environment configuration file.
 
 ```cmd
 copy .env.example .env
 notepad .env
 ```
 
-Replace the example password with your own strong alphanumeric password and save. The database URL uses the password directly, so use letters/numbers without URI-special characters. Keep `.env` private. Never commit it or show it in the recording.
+Replace the example database password with your own alphanumeric password and save the file.
+
+The `.env` file contains private database credentials, which is why it is excluded from the GitHub repository.
+
+### 4. Build the Docker image
 
 ```cmd
 docker build -t stocktrack-web:1.0 .
+```
+
+Check the successfully built image:
+
+```cmd
 docker images
+```
+
+### 5. Start the application
+
+```cmd
 docker compose up --build -d
+```
+
+Verify that both containers are running:
+
+```cmd
 docker compose ps
 ```
 
-Open http://localhost:8000/ in a browser. If port 8000 is occupied, change `WEB_PORT` in `.env` to 8080 and use http://localhost:8080/. API health endpoint: `/health`; API docs: `/docs`.
+The application uses two containers:
 
-Add a product (e.g., Rice seeds, Agricultural supplies, quantity 20, reorder level 5, price 150.00). Update its quantity to 3 and verify the Low stock status; search for it and delete a separate test item. Keep at least one record for persistence testing.
+- `stocktrack-web` – runs the FastAPI web application.
+- `stocktrack-db` – runs the PostgreSQL database.
 
-## Docker evidence and lifecycle
+### 6. Access the application
+
+Open the following URL in a web browser:
+
+http://localhost:8000
+
+If port 8000 is unavailable, change `WEB_PORT` in the `.env` file to 8080 and restart the Compose services.
+
+The application and database connection can also be checked through:
+
+http://localhost:8000/health
+
+## System Architecture
+
+```text
+Web Browser
+     |
+     | Port 8000
+     |
+Web Application Container
+     |
+     | Docker Network
+     |
+PostgreSQL Database Container
+     |
+     |
+Persistent Docker Volume
+```
+
+The browser accesses the web application through port 8000. The application communicates with PostgreSQL through the Docker network. Product records are stored in the database, and a Docker volume is used to retain the data even when the containers are removed and recreated.
+
+## Software Design Pattern
+
+### Repository Pattern
+
+I used the Repository Pattern because the system mainly performs database operations such as adding, viewing, updating, and deleting product records.
+
+Instead of placing database queries directly inside the application routes, I separated them into a repository file.
+
+The design pattern is implemented in the following files:
+
+- `app/repository.py` – contains the repository interface and database operations.
+- `app/main.py` – contains the application routes that call the repository methods.
+
+```text
+User Interface
+      |
+FastAPI Routes
+      |
+ProductRepository
+      |
+SQLProductRepository
+      |
+PostgreSQL Database
+```
+
+This approach makes the source code more organized and easier to understand. It also makes database-related changes easier to manage because the SQL operations are separated from the application routes.
+
+However, the pattern introduces an additional layer of code, which may not always be necessary for very small applications.
+
+## Docker Container Management
+
+The following commands are used to manage and monitor the containers.
+
+| Command | Purpose |
+|---|---|
+| `docker images` | Displays available Docker images |
+| `docker ps` | Displays running containers |
+| `docker ps -a` | Displays all containers |
+| `docker logs stocktrack-web` | Displays application logs |
+| `docker stop stocktrack-web` | Stops the web container |
+| `docker start stocktrack-web` | Starts the web container |
+| `docker rm stocktrack-web` | Removes the stopped web container |
+| `docker volume ls` | Displays available Docker volumes |
+| `docker compose up -d` | Starts or recreates the services |
+| `docker compose down` | Stops and removes the service containers |
+
+To inspect the web container:
 
 ```cmd
-docker ps
-docker ps -a
-docker port stocktrack-web
-docker logs stocktrack-web
-docker compose logs --tail=30
 docker inspect --format "{{.Config.Image}} {{.State.Status}}" stocktrack-web
-docker inspect --format "{{json .Mounts}}" stocktrack-db
-docker volume ls
+```
+
+To check the port mapping:
+
+```cmd
+docker port stocktrack-web
+```
+
+To view the product records directly from PostgreSQL:
+
+```cmd
 docker exec stocktrack-db psql -U stocktrack -d stocktrack -c "SELECT * FROM products;"
 ```
 
-Screenshots: use formatted inspect commands to avoid exposing environment variables/passwords. Capture the product in the browser and the matching database record.
+## Data Persistence
 
-Stop and restart the web container, refreshing the browser after each command:
+The system uses a named Docker volume to store PostgreSQL data.
 
-```cmd
-docker stop stocktrack-web
-docker ps -a
-docker start stocktrack-web
-docker ps
-```
-
-Demonstrate container removal and recreation:
-
-```cmd
-docker stop stocktrack-web
-docker rm stocktrack-web
-docker ps -a
-docker compose up -d
-docker compose ps
-```
-
-Demonstrate database persistence across a full container removal:
+To test data persistence, I removed the containers using:
 
 ```cmd
 docker compose down
+```
+
+I checked whether the database volume was still available:
+
+```cmd
 docker volume ls
+```
+
+Afterward, I recreated the containers:
+
+```cmd
 docker compose up -d
 docker compose ps
-docker exec stocktrack-db psql -U stocktrack -d stocktrack -c "SELECT * FROM products;"
 ```
 
-Open the browser again and show the saved record. `down` removes the service containers and network, not the named volume. Do not run `docker compose down -v` unless you intentionally want to delete database data.
+When I opened the application again, the four remaining product records were still available. This confirmed that the database volume successfully preserved the data even after the containers were removed and recreated.
 
-## Repository Pattern
+Avoid using `docker compose down -v` unless the database records are intentionally meant to be deleted.
 
-```text
-Browser UI -> FastAPI routes -> ProductRepository (abstract contract)
-                                   ^ implemented by
-                            SQLProductRepository -> PostgreSQL
-                                                     (Compose)
-```
+## System Testing Results
 
-`app/repository.py`: the `ProductRepository` interface declares list, get, add, update and delete; `SQLProductRepository` implements these operations with parameterized SQL. `app/main.py`: routes take the repository via dependency injection and invoke it, instead of embedding SQL in controllers. This improves separation of concerns, testability and maintainability. Changing database access is localized to the repository; the pattern adds abstraction and does not eliminate the need to account for database differences.
+I tested the system using common household products such as rice, bath soap, toothpaste, laundry detergent, and dishwashing liquid.
 
-## Optional local functional tests
+| Test | Result |
+|---|---|
+| Adding products | Passed |
+| Viewing product records | Passed |
+| Searching products by category | Passed |
+| Updating product quantities | Passed |
+| Deleting products | Passed |
+| Low-stock monitoring | Passed |
+| Inventory value calculation | Passed |
+| Docker image building | Passed |
+| Multi-container deployment | Passed |
+| Database connectivity | Passed |
+| Data persistence | Passed |
 
-These exercise the API against a temporary SQLite database; they do not certify Docker or PostgreSQL execution.
+After testing, the system retained four product records with a total of 125 units and an inventory value of PHP 10,225.00.
+
+An optional automated testing file is also included in the `tests/` directory. These local tests use SQLite and are separate from the actual PostgreSQL and Docker deployment tests.
+
+To run the optional tests on Windows with Python 3.12 installed:
 
 ```cmd
 py -3.12 -m venv .venv
@@ -112,27 +257,45 @@ pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-## Architecture
+## Project Structure
 
-Browser at `localhost:8000` -> host port 8000 -> web container TCP 8000 -> Compose network (`db:5432`) -> PostgreSQL -> named volume `stocktrack_data` (Compose prefixes its actual volume name with project name). The database is not published to the host. The web image runs as a non-root Linux user. A health check ensures the database is ready before the web service starts.
-
-## GitHub
-
-Create an empty repository named `IT120-StockTrack` (without generated README or license). Then run:
-
-```cmd
-git init
-git add .
-git status
-git check-ignore .env
-git commit -m "Initial StockTrack Docker project"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/IT120-StockTrack.git
-git push -u origin main
+```text
+StockTrack/
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── repository.py
+│   └── static/
+│       └── index.html
+├── docs/
+├── tests/
+├── Dockerfile
+├── compose.yaml
+├── requirements.txt
+├── requirements-test.txt
+├── .env.example
+├── .gitignore
+├── .dockerignore
+└── README.md
 ```
 
-Replace YOUR_USERNAME with your GitHub username. Confirm `.env` is ignored and absent from GitHub. Make the repository accessible to the instructor. The instructor requires PDF documentation with actual screenshots, and the YouTube video link (Public or Unlisted). See `docs/DEMO_AND_EVIDENCE.md`.
+## Advantages and Limitations
 
-## Scope and limitations
+Using Docker makes the application easier to set up because the required environment and dependencies are already defined in the Dockerfile and Compose configuration. It also allows the application and database to run separately.
 
-This is a local classroom demonstration, without multi-user login, stock movement auditing or production hardening. The database connection is configured through environment variables. Deploy only to your own computer for the demonstration; production would require authentication, authorization, HTTPS, backups and operational monitoring.
+However, Docker requires sufficient computer resources and proper configuration. An internet connection is also needed when downloading images and dependencies for the first time.
+
+StockTrack is intended for classroom demonstration and basic inventory management. It does not currently include user authentication, transaction history, or advanced reporting.
+
+## Learning Experience
+
+Through this project, I gained practical experience in using Docker, building images, managing containers, and connecting a web application to a database.
+
+One of the important things I learned was that removing a container does not necessarily mean losing the stored data, as long as a persistent volume is properly configured.
+
+I also learned how the Repository Pattern helps organize database operations and makes application code easier to maintain.
+
+## GitHub Repository
+
+https://github.com/ocanakristel/--IT120-StockTrack
+
